@@ -75,6 +75,6 @@ void turnAllMotors() {
     turnMotor("joint4", jointGetTargetRotation("joint4"));
     turnMotor("joint5", jointGetTargetRotation("joint5"));
     turnMotor("joint6", jointGetTargetRotation("joint6"));
-    /* turnMotor("joint7", jointGetRotation("joint7"));
-    turnMotor("joint8", jointGetRotation("joint8")); */
+    turnMotor("joint7", jointGetTargetRotation("joint7"));
+    turnMotor("joint8", jointGetTargetRotation("joint8"));
 }
