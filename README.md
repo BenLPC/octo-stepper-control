@@ -2,7 +2,7 @@
 
 > Octo Stepper Control (OSC) is a microcontroller program (Platform IO project) designed for eight Nema-17 stepper motors and an esp32 dev board with additional remote control via serial.
 
-### latest changelog (1.0.2)
+### latest changelog (1.0.3)
 
 - Added web server that gives motor information on refresh.
 
