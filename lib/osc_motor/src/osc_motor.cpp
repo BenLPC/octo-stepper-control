@@ -8,7 +8,7 @@ int turnMotor(std::string name, float targetRotation) {  //moves motor to target
     if (!validateJoint(name)) return -1;
     int stepPosition = jointGetPosition(name);
     int totalStep = jointGetTotalStep(name);
-    int rotationType = getRotationType(name);
+    int rotationType = jointGetRotationType(name);
     int targetPosition = getPosition(totalStep, targetRotation, rotationType);
     int pinDir = jointGetDirPin(name);
     int pinStep = jointGetStepPin(name);

@@ -149,7 +149,7 @@ int getJointNumber(int pin) {
     return -1;
 }
 
-int getRotationType(std::string name) {
+int jointGetRotationType(std::string name) {
     auto test = joints.find(name);
     if (test != joints.end()) return test->second.ROTATIONTYPE;
     return -1;

@@ -1,6 +1,6 @@
 #include <Arduino.h>
 #include <osc_lib.hpp>
-
+#include "private/credentials.hpp"
 
 //defaults for ROTATIONTYPE, TOTALSTEP, STEPPOSITION, MINROTATION, MAXROTATION. Used if .init() function isn't called.
 #define DFLT_ROTATIONTYPE 1
@@ -38,9 +38,14 @@
 #define joint8_pinDir 33
 #define joint8_pinStep 32
 
+WiFiServer server(80);
+
 void setup() {  //Arduino setup.
   Serial.begin(9600);
+  Serial1.begin(11520);
 
+  initialiseServer(server, ssid, password);
+  
   jointInit("joint1", 1, joint1_pinStep, joint1_pinDir, DFLT_TOTALSTEP, DFLT_STARTINGROTATION, DFLT_MINROTATION, DFLT_MAXROTATION, DFLT_ROTATIONTYPE, DFLT_DEADBAND, DFLT_MAXSTEPPING);
   jointInit("joint2", 2, joint2_pinStep, joint2_pinDir, DFLT_TOTALSTEP, DFLT_STARTINGROTATION, DFLT_MINROTATION, DFLT_MAXROTATION, DFLT_ROTATIONTYPE, DFLT_DEADBAND, DFLT_MAXSTEPPING);
   jointInit("joint3", 3, joint3_pinStep, joint3_pinDir, DFLT_TOTALSTEP, DFLT_STARTINGROTATION, DFLT_MINROTATION, DFLT_MAXROTATION, DFLT_ROTATIONTYPE, DFLT_DEADBAND, DFLT_MAXSTEPPING);
@@ -55,6 +60,8 @@ int joint7Pos = 0;
 int joint8Pos = 0;
 
 void loop() {  //Arduino loop.
+  handleWiFiServer(server);
+  
   usePotRotations();
   jointSetTargetRotation("joint7",joint7Pos);
   jointSetTargetRotation("joint8",joint8Pos);

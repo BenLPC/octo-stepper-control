@@ -6,5 +6,6 @@
 #include <osc_serial.hpp>
 #include <osc_rotation.hpp>
 #include <osc_position.hpp>
+#include <osc_wifi.hpp>
 
 #endif

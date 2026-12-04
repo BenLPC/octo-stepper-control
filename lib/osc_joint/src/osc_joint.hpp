@@ -13,7 +13,7 @@ void jointSetTargetRotation(std::string name, float targetRotation);
 void jointCreateTargetRotation(std::string name, float potValue);
 void jointSetPosition(std::string name, int pos);
 int getJointNumber(int pin);
-int getRotationType(std::string name);
+int jointGetRotationType(std::string name);
 float jointGetTargetRotation(std::string name);
 int validateJoint(std::string name);
 float jointGetDeadband(std::string name);

@@ -4,7 +4,7 @@
 
 ### latest changelog (1.0.2)
 
-- Added support for eight motors after making hardware modifications.
+- Added web server that gives motor information on refresh.
 
 ### notes
 
