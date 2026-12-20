@@ -1,8 +1,250 @@
 #include <Arduino.h>
 #include <WiFi.h>
+#include <WebServer.h>
 #include <osc_joint.hpp>
+#include <osc_rotation.hpp>
+#include <ESPmDNS.h>
+#include <string>
 
-int initialiseServer(WiFiServer& server, const char* ssid, const char* password) {
+WebServer server(80);
+String received = "";
+
+void printJointCard(String* webpagePtr, std::string name) {
+    *webpagePtr += "<h2>Joint ";
+    *webpagePtr += (String)getJointNumber(jointGetDirPin(name));
+    *webpagePtr += "</h2>";
+    *webpagePtr += "<p>Step pin: ";
+    *webpagePtr += (String)jointGetStepPin(name);
+    *webpagePtr += R"rawliteral(</p>
+                    <p>Dir pin: )rawliteral";
+    *webpagePtr += (String)jointGetDirPin(name);
+    *webpagePtr += R"rawliteral(</p>
+                    <p>Rotation type: )rawliteral";
+    if (jointGetRotationType(name)) {*webpagePtr += "Degrees";} else {*webpagePtr += "Radians";}
+    *webpagePtr += R"rawliteral(</p>
+                    <p>Rotation: <span class="rotation" data-joint=)rawliteral";
+    *webpagePtr += name.c_str();
+    *webpagePtr += R"rawliteral(>)rawliteral";
+    *webpagePtr += (String)jointGetRotation(name);
+    *webpagePtr += R"rawliteral(</span></p>
+                    <p>Step position: <span class="position" data-joint=)rawliteral";
+    *webpagePtr += name.c_str();
+    *webpagePtr += R"rawliteral(>)rawliteral";
+    *webpagePtr += (String)jointGetPosition(name);
+    *webpagePtr += R"rawliteral(</span></p>
+                    <p>Target rotation: <input type="text" id=")rawliteral";
+    *webpagePtr += (String)name.c_str();
+    *webpagePtr += R"rawliteral(TargetRotation" name=")rawliteral";
+    *webpagePtr += (String)name.c_str();
+    *webpagePtr += R"rawliteral(TargetRotation" placeholder="Target Rotation"
+                    onblur="sendMessage(); this.timer = setTimeout(() => sendMessage(), 3000)"
+                    onfocus="clearTimeout(this.timer)"
+                    onkeydown="if(event.key === 'Enter') {clearTimeout(this.timer); sendMessage();
+                    this.timer = setTimeout(() => sendMessage(), 3000)}" value=")rawliteral";
+    *webpagePtr += (String)jointGetTargetRotation(name);
+    *webpagePtr += R"rawliteral("></p>
+                    <p>Total steps: )rawliteral";
+    *webpagePtr += (String)jointGetTotalStep(name);
+    *webpagePtr += R"rawliteral(</p>
+                    <p>Deadband: )rawliteral";
+    *webpagePtr += (String)jointGetDeadband(name);
+    *webpagePtr += R"rawliteral(</p>
+                    <p>Max stepping: )rawliteral";
+    *webpagePtr += (String)jointGetMaxStepping(name);
+    *webpagePtr += "</p>";
+}
+
+void __handleRoot() {
+    String webpage = R"rawliteral(
+        <!DOCTYPE html>
+        <html>
+        <script>
+            async function sendMessage() {
+                const message1 = document.getElementById("joint1TargetRotation").value;
+                const message2 = document.getElementById("joint2TargetRotation").value;
+                const message3 = document.getElementById("joint3TargetRotation").value;
+                const message4 = document.getElementById("joint4TargetRotation").value;
+                const message5 = document.getElementById("joint5TargetRotation").value;
+                const message6 = document.getElementById("joint6TargetRotation").value;
+                const message7 = document.getElementById("joint7TargetRotation").value;
+                const message8 = document.getElementById("joint8TargetRotation").value;
+
+                const response = await fetch("/submit", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/x-www-form-urlencoded"
+                    },
+                    body: "joint1TargetRotation=" + encodeURIComponent(message1)
+                    + "&joint2TargetRotation=" + encodeURIComponent(message2)
+                    + "&joint3TargetRotation=" + encodeURIComponent(message3)
+                    + "&joint4TargetRotation=" + encodeURIComponent(message4)
+                    + "&joint5TargetRotation=" + encodeURIComponent(message5)
+                    + "&joint6TargetRotation=" + encodeURIComponent(message6)
+                    + "&joint7TargetRotation=" + encodeURIComponent(message7)
+                    + "&joint8TargetRotation=" + encodeURIComponent(message8)
+                });
+
+                if (!response.ok) {
+                    console.error("Submission failed:", response.status);
+                }
+            }
+
+            async function refreshStatus() {
+                const response = await fetch("/status");
+                if (!response.ok) throw new Error(`Status request failed: ${response.status}`);
+
+                const { joints } = await response.json();
+                for (const joint of joints) {
+                    document.querySelector(
+                        `.rotation[data-joint="${joint.name}"]`
+                    ).textContent = joint.rotation;
+
+                    document.querySelector(
+                        `.position[data-joint="${joint.name}"]`
+                    ).textContent = joint.position;
+                }
+            }
+
+            refreshStatus();
+            setInterval(refreshStatus, 1000);
+        </script>
+        <head>
+            <title>Octo Stepper Controller</title>
+        </head>
+        <body>
+            <h1><a href="http://osc.local">Octo Stepper Controller</a></h1>
+            <p>StepPin, DirPin, RotationType, Rotation, StepPosition, TargetRotation, Total Step, Deadband, MaxStepping</p>
+
+            <form id="jointCardsForm" action="/submit" method="POST">
+                <div class="jointCard">)rawliteral";
+                printJointCard(&webpage, "joint1");
+                printJointCard(&webpage, "joint2");
+                printJointCard(&webpage, "joint3");
+                printJointCard(&webpage, "joint4");
+                printJointCard(&webpage, "joint5");
+                printJointCard(&webpage, "joint6");
+                printJointCard(&webpage, "joint7");
+                printJointCard(&webpage, "joint8");
+                    
+                webpage += R"rawliteral(</div>
+            </form>
+
+        </body>
+        </html>
+    )rawliteral";
+
+    server.send(200, "text/html", webpage);
+}
+
+void __handleStatus() {
+    const char* names[] = {
+        "joint1", "joint2", "joint3", "joint4",
+        "joint5", "joint6", "joint7", "joint8"
+    };
+
+    String json = "{\"joints\":[";
+    for (int i = 0; i < 8; ++i) {
+        if (i > 0) json += ",";
+
+        json += "{\"name\":\"";
+        json += names[i];
+        json += "\",\"rotation\":";
+        json += String(jointGetRotation(names[i]), 2);
+        json += ",\"position\":";
+        json += String(jointGetPosition(names[i]));
+        json += "}";
+    }
+    json += "]}";
+
+    server.send(200, "application/json", json);
+}
+
+void __handleSubmit() {
+    if (server.hasArg("joint1TargetRotation")) {
+        received = server.arg("joint1TargetRotation");
+
+        Serial.print("Received: joint1TargetRotation = ");
+        Serial.println(received);
+        jointSetTargetRotation("joint1", received.toFloat());
+
+        server.sendHeader("Location", "/");
+        server.send(303);
+    } else if (server.hasArg("joint2TargetRotation")) {
+        received = server.arg("joint2TargetRotation");
+
+        Serial.print("Received: joint2TargetRotation = ");
+        Serial.println(received);
+        jointSetTargetRotation("joint2", received.toFloat());
+
+        server.sendHeader("Location", "/");
+        server.send(303);
+    
+    } else if (server.hasArg("joint3TargetRotation")) {
+        received = server.arg("joint3TargetRotation");
+
+        Serial.print("Received: joint3TargetRotation = ");
+        Serial.println(received);
+        jointSetTargetRotation("joint3", received.toFloat());
+
+        server.sendHeader("Location", "/");
+        server.send(303);
+    
+    } else if (server.hasArg("joint4TargetRotation")) {
+        received = server.arg("joint4TargetRotation");
+
+        Serial.print("Received: joint4TargetRotation = ");
+        Serial.println(received);
+        jointSetTargetRotation("joint4", received.toFloat());
+
+        server.sendHeader("Location", "/");
+        server.send(303);
+    
+    } else if (server.hasArg("joint5TargetRotation")) {
+        received = server.arg("joint5TargetRotation");
+
+        Serial.print("Received: joint5TargetRotation = ");
+        Serial.println(received);
+        jointSetTargetRotation("joint5", received.toFloat());
+
+        server.sendHeader("Location", "/");
+        server.send(303);
+    
+    } else if (server.hasArg("joint6TargetRotation")) {
+        received = server.arg("joint6TargetRotation");
+
+        Serial.print("Received: joint6TargetRotation = ");
+        Serial.println(received);
+        jointSetTargetRotation("joint6", received.toFloat());
+
+        server.sendHeader("Location", "/");
+        server.send(303);
+    
+    } else if (server.hasArg("joint7TargetRotation")) {
+        received = server.arg("joint7TargetRotation");
+
+        Serial.print("Received: joint7TargetRotation = ");
+        Serial.println(received);
+        jointSetTargetRotation("joint7", received.toFloat());
+
+        server.sendHeader("Location", "/");
+        server.send(303);
+    
+    } else if (server.hasArg("joint8TargetRotation")) {
+        received = server.arg("joint8TargetRotation");
+
+        Serial.print("Received: joint8TargetRotation = ");
+        Serial.println(received);
+        jointSetTargetRotation("joint8", received.toFloat());
+
+        server.sendHeader("Location", "/");
+        server.send(303);
+    
+    } else {
+        server.send(400, "text/plain", "No message!");
+    }
+}
+
+int initialiseWebServer(const char* ssid, const char* password) {
     try {
         WiFi.mode(WIFI_STA);
         WiFi.setAutoReconnect(true);
@@ -13,8 +255,19 @@ int initialiseServer(WiFiServer& server, const char* ssid, const char* password)
         }
 
         IPAddress IP = WiFi.localIP();
-        Serial.print("IP: ");
+        Serial.print("IP address: http://");
         Serial.println(IP);
+
+        if(!MDNS.begin("osc")) {
+            Serial.println("Error in MDNS responder! Use IP only.");
+        } else {
+            MDNS.addService("_http", "_tcp", 80);
+            Serial.println("MDNS address: http://osc.local");
+        }
+
+        server.on("/", HTTP_GET, __handleRoot);
+        server.on("/status", HTTP_GET, __handleStatus);
+        server.on("/submit", HTTP_POST, __handleSubmit);
 
         server.begin();
         return 1;
@@ -24,225 +277,6 @@ int initialiseServer(WiFiServer& server, const char* ssid, const char* password)
     }
 }
 
-const long timeoutTime = 2000;
-
-int handleWiFiServer(WiFiServer& server) {
-    try {
-        WiFiClient client = server.available();
-        
-        if (client) {
-            Serial.println("New client.");
-            String currentLine = "";
-            String header = "";
-            unsigned long previousTime = millis();
-            while (client.connected() && millis() - previousTime <= timeoutTime) {
-                if (client.available()) {
-                    char c = client.read();
-                    Serial.write(c);
-                    header += c;
-                    if (header == "[[") {
-                        //new settings
-                    }
-                    if (c == '\n') {
-                        if (currentLine.length() == 0) {
-                            client.println("HTTP/1.1 200 OK");
-                            client.println("Content-Type: text/html; charset=utf-8");
-                            client.println("Connection: close");
-                            client.println();
-
-                            client.println("<!DOCTYPE html><html>");
-                            client.println("<head><title>Octo Stepper Controller</title></head>");
-                            client.println("<body><h1>Octo Stepper Controller</h1>");
-                            client.println("<p>StepPin, DirPin, RotationType, Rotation, StepPosition, ");
-                            client.println("TargetRotation, Total Step, Deadband, MaxStepping</p>");
-                            
-                            client.println("<h2>Joint 1 settings:</h2>");
-                            client.print("<p>");
-                            client.print(jointGetStepPin("joint1"));
-                            client.print(", ");
-                            client.print(jointGetDirPin("joint1"));
-                            client.print(", ");
-                            if (jointGetRotationType("joint1")) {client.print("Degrees");} else {client.print("Radians");}
-                            client.print(", ");
-                            client.print(jointGetRotation("joint1"), 2);
-                            client.print(", ");
-                            client.print(jointGetStepPin("joint1"));
-                            client.print(", ");
-                            client.print(jointGetTargetRotation("joint1"), 2);
-                            client.print(", ");
-                            client.print(jointGetTotalStep("joint1"));
-                            client.print(", ");
-                            client.print(jointGetDeadband("joint1"), 2);
-                            client.print(", ");
-                            client.print(jointGetMaxStepping("joint1"));
-                            client.println("</p>");
-                            
-                            client.println("<h2>Joint 2 settings:</h2>");
-                            client.print("<p>");
-                            client.print(jointGetStepPin("joint2"));
-                            client.print(", ");
-                            client.print(jointGetDirPin("joint2"));
-                            client.print(", ");
-                            if (jointGetRotationType("joint2")) {client.print("Degrees");} else {client.print("Radians");}
-                            client.print(", ");
-                            client.print(jointGetRotation("joint2"), 2);
-                            client.print(", ");
-                            client.print(jointGetStepPin("joint2"));
-                            client.print(", ");
-                            client.print(jointGetTargetRotation("joint2"), 2);
-                            client.print(", ");
-                            client.print(jointGetTotalStep("joint2"));
-                            client.print(", ");
-                            client.print(jointGetDeadband("joint2"), 2);
-                            client.print(", ");
-                            client.print(jointGetMaxStepping("joint2"));
-                            client.println("</p>");
-                            
-                            client.println("<h2>Joint 3 settings:</h2>");
-                            client.print("<p>");
-                            client.print(jointGetStepPin("joint3"));
-                            client.print(", ");
-                            client.print(jointGetDirPin("joint3"));
-                            client.print(", ");
-                            if (jointGetRotationType("joint3")) {client.print("Degrees");} else {client.print("Radians");}
-                            client.print(", ");
-                            client.print(jointGetRotation("joint3"), 2);
-                            client.print(", ");
-                            client.print(jointGetStepPin("joint3"));
-                            client.print(", ");
-                            client.print(jointGetTargetRotation("joint3"), 2);
-                            client.print(", ");
-                            client.print(jointGetTotalStep("joint3"));
-                            client.print(", ");
-                            client.print(jointGetDeadband("joint3"), 2);
-                            client.print(", ");
-                            client.print(jointGetMaxStepping("joint3"));
-                            client.println("</p>");
-                            
-                            client.println("<h2>Joint 4 settings:</h2>");
-                            client.print("<p>");
-                            client.print(jointGetStepPin("joint4"));
-                            client.print(", ");
-                            client.print(jointGetDirPin("joint4"));
-                            client.print(", ");
-                            if (jointGetRotationType("joint4")) {client.print("Degrees");} else {client.print("Radians");}
-                            client.print(", ");
-                            client.print(jointGetRotation("joint4"), 2);
-                            client.print(", ");
-                            client.print(jointGetStepPin("joint4"));
-                            client.print(", ");
-                            client.print(jointGetTargetRotation("joint4"), 2);
-                            client.print(", ");
-                            client.print(jointGetTotalStep("joint4"));
-                            client.print(", ");
-                            client.print(jointGetDeadband("joint4"), 2);
-                            client.print(", ");
-                            client.print(jointGetMaxStepping("joint4"));
-                            client.println("</p>");
-                            
-                            client.println("<h2>Joint 5 settings:</h2>");
-                            client.print("<p>");
-                            client.print(jointGetStepPin("joint5"));
-                            client.print(", ");
-                            client.print(jointGetDirPin("joint5"));
-                            client.print(", ");
-                            if (jointGetRotationType("joint5")) {client.print("Degrees");} else {client.print("Radians");}
-                            client.print(", ");
-                            client.print(jointGetRotation("joint5"), 2);
-                            client.print(", ");
-                            client.print(jointGetStepPin("joint5"));
-                            client.print(", ");
-                            client.print(jointGetTargetRotation("joint5"), 2);
-                            client.print(", ");
-                            client.print(jointGetTotalStep("joint5"));
-                            client.print(", ");
-                            client.print(jointGetDeadband("joint5"), 2);
-                            client.print(", ");
-                            client.print(jointGetMaxStepping("joint5"));
-                            client.println("</p>");
-                            
-                            client.println("<h2>Joint 6 settings:</h2>");
-                            client.print("<p>");
-                            client.print(jointGetStepPin("joint6"));
-                            client.print(", ");
-                            client.print(jointGetDirPin("joint6"));
-                            client.print(", ");
-                            if (jointGetRotationType("joint6")) {client.print("Degrees");} else {client.print("Radians");}
-                            client.print(", ");
-                            client.print(jointGetRotation("joint6"), 2);
-                            client.print(", ");
-                            client.print(jointGetStepPin("joint6"));
-                            client.print(", ");
-                            client.print(jointGetTargetRotation("joint6"), 2);
-                            client.print(", ");
-                            client.print(jointGetTotalStep("joint6"));
-                            client.print(", ");
-                            client.print(jointGetDeadband("joint6"), 2);
-                            client.print(", ");
-                            client.print(jointGetMaxStepping("joint6"));
-                            client.println("</p>");
-                            
-                            client.println("<h2>Joint 7 settings:</h2>");
-                            client.print("<p>");
-                            client.print(jointGetStepPin("joint7"));
-                            client.print(", ");
-                            client.print(jointGetDirPin("joint7"));
-                            client.print(", ");
-                            if (jointGetRotationType("joint7")) {client.print("Degrees");} else {client.print("Radians");}
-                            client.print(", ");
-                            client.print(jointGetRotation("joint7"), 2);
-                            client.print(", ");
-                            client.print(jointGetStepPin("joint7"));
-                            client.print(", ");
-                            client.print(jointGetTargetRotation("joint7"), 2);
-                            client.print(", ");
-                            client.print(jointGetTotalStep("joint7"));
-                            client.print(", ");
-                            client.print(jointGetDeadband("joint7"), 2);
-                            client.print(", ");
-                            client.print(jointGetMaxStepping("joint7"));
-                            client.println("</p>");
-                            
-                            client.println("<h2>Joint 8 settings:</h2>");
-                            client.print("<p>");
-                            client.print(jointGetStepPin("joint8"));
-                            client.print(", ");
-                            client.print(jointGetDirPin("joint8"));
-                            client.print(", ");
-                            if (jointGetRotationType("joint8")) {client.print("Degrees");} else {client.print("Radians");}
-                            client.print(", ");
-                            client.print(jointGetRotation("joint8"), 2);
-                            client.print(", ");
-                            client.print(jointGetStepPin("joint8"));
-                            client.print(", ");
-                            client.print(jointGetTargetRotation("joint8"), 2);
-                            client.print(", ");
-                            client.print(jointGetTotalStep("joint8"));
-                            client.print(", ");
-                            client.print(jointGetDeadband("joint8"), 2);
-                            client.print(", ");
-                            client.print(jointGetMaxStepping("joint8"));
-                            client.println("</p>");
-
-                            client.println("</body></html>");
-                            client.println();
-                            break;
-                        } else {
-                            currentLine = "";
-                        }
-                    } else if (c != '\r') {
-                        currentLine += c;
-                    }
-                }
-            }
-            header = "";
-            client.stop();
-            Serial.println("Client disconnected");
-            Serial.println();
-        }
-    return 1;
-    }
-    catch (...) {
-        return 0;
-    }
+void handleWebServer() {
+    server.handleClient();
 }
