@@ -12,3 +12,5 @@
 - Current planned features is WiFi firmware upload and serial monitor, custom WiFi CLI for gcode and other commands.
 - Need to style webpage.
 - Need to rework language around angular displacement/position and libraries to be more accurate.
+
+### [osc remote control (6 potentiometers)](https://github.com/BenLPC/osc-remote)
