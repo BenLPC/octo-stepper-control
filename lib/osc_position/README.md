@@ -2,11 +2,11 @@
 
 ## `getPosition()`
 
-### purpose
+**Description**
 
 Calculates steps using angular position. Inverse of `getRotation()` in `osc_rotation` Header.
 
-### parameters
+**Parameters**
 
 **`int totalStep`**
 : the number of steps in a given period i.e. for stepper motors this would be 360 or 2Pi. Not necessarily the same as domain used in `restrictRotationDomain()`

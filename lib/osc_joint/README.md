@@ -2,11 +2,11 @@
 
 ## `jointInit()`
 
-### Description
+**Description**
 
 Set up a motor or "joint" with custom Parameters. Each motor can as such be set up individually.
 
-### Parameters
+**Parameters**
 
 **`std::string name`**
 : a string representing the motor in the format `"joint#"` for 1-8
@@ -41,107 +41,107 @@ he digital step pin for the motor
 **`int maxStepping`**
 : the maximum amount of steps each motor is allowed to make per cycle
 
-### Returns
+**Returns**
 
 Void.
 
 ## `jointDefaultInit()`
 
-### Description
+**Description**
 
 Calls `jointInit()` with default parameters.
 
-### Parameters
+**Parameters**
 
 **`std::string name`**
 : a string representing the motor in the format `"joint#"` for 1-8
 
-### Returns
+**Returns**
 
 Void.
 
 ## `jointGetRotation()`
 
-### Description
+**Description**
 
 Get the current rotation of a joint. Uses `rotationType` set by `jointInit()`.
 
-### Parameters
+**Parameters**
 
 **`std::string name`**
 : a string representing the motor in the format `"joint#"` for 1-8
 
-### Returns
+**Returns**
 
 The float rotation.
 
 ## `jointGetPosition()`
 
-### Description
+**Description**
 
 Get the current step position of a joint.
 
-### Parameters
+**Parameters**
 
 **`std::string name`**
 : a string representing the motor in the format `"joint#"` for 1-8
 
-### Returns
+**Returns**
 
 The int step position.
 
 ## `jointGetStepPin()`
 
-### Description
+**Description**
 
 Get the step pin of a joint. Used commonly within osc libraries.
 
-### Parameters
+**Parameters**
 
 **`std::string name`**
 : a string representing the motor in the format `"joint#"` for 1-8
 
-### Returns
+**Returns**
 
 The int step pin for the joint.
 
 ## `jointGetDirPin()`
 
-### Description
+**Description**
 
 Get the direction pin of a joint. Used commonly within osc libraries.
 
-### Parameters
+**Parameters**
 
 **`std::string name`**
 : a string representing the motor in the format `"joint#"` for 1-8
 
-### Returns
+**Returns**
 
 The int direction pin for the joint.
 
 ## `jointGetTotalStep()`
 
-### Description
+**Description**
 
 Get the total steps per revolution of the joint.
 
-### Parameters
+**Parameters**
 
 **`std::string name`**
 : a string representing the motor in the format `"joint#"` for 1-8
 
-### Returns
+**Returns**
 
 The int total steps per revolution of the joint.
 
 ## `jointSetTargetRotation()`
 
-### Description
+**Description**
 
 Set the target rotation for a joint. Uses `rotationType` set by `jointInit()`.
 
-### Parameters
+**Parameters**
 
 **`std::string name`**
 : a string representing the motor in the format `"joint#"` for 1-8
@@ -149,17 +149,17 @@ Set the target rotation for a joint. Uses `rotationType` set by `jointInit()`.
 **`float targetRotation`**
 : a float target angular position.
 
-### Returns
+**Returns**
 
 Void.
 
 ## `jointCreateTargetRotation()`
 
-### Description
+**Description**
 
 Sets the target rotation for a joint using a pot value. Calls `jointSetTargetRotation()` after converting pot value to angular position using min/max rotations and rotation type of the joint.
 
-### Parameters
+**Parameters**
 
 **`std::string name`**
 : a string representing the motor in the format `"joint#"` for 1-8
@@ -167,17 +167,17 @@ Sets the target rotation for a joint using a pot value. Calls `jointSetTargetRot
 **`float potValue`**
 : the float value of a potentiometer.
 
-### Returns
+**Returns**
 
 Void.
 
 ## `jointSetPosition()`
 
-### Description
+**Description**
 
 Update the step position of a joint.
 
-### Parameters
+**Parameters**
 
 **`std::string name`**
 : a string representing the motor in the format `"joint#"` for 1-8
@@ -185,96 +185,96 @@ Update the step position of a joint.
 **`int stepPosition`**
 : the new step position of the joint
 
-### Returns
+**Returns**
 
 Void
 
 ## `getJointNumber()`
 
-### Description
+**Description**
 
 Get the joint number of a joint using that joint's `stepPin` or `dirPin`. A historic function that is superfluous along with the `number` parameter in `jointInit()`.
 
-### Parameters
+**Parameters**
 
 **`int pin`**
 : the digitial step or direction pin of the joint
 
-### Returns
+**Returns**
 
 The int joint number.
 
 ## `getRotationType()`
 
-### Description
+**Description**
 
 Gets the coordinate space of angular position, where 0 is using radians and 1 is using degrees.
 
-### Parameters
+**Parameters**
 
 **`std::string name`**
 : a string representing the motor in the format `"joint#"` for 1-8
 
-### Returns
+**Returns**
 
 The int rotation type where 0 is using radians and 1 is using degrees.
 
 ## `jointGetTargetRotation()`
 
-### Description
+**Description**
 
 Gets the target rotation of a joint. Uses `rotationType` set by `jointInit()`.
 
-### Parameters
+**Parameters**
 
 **`std::string name`**
 : a string representing the motor in the format `"joint#"` for 1-8
 
-### Returns
+**Returns**
 
 The float target rotation.
 
 ## `validateJoint()`
 
-### Description
+**Description**
 
 Checks whether `name` is a sstandard joint name e.g. `"joint5"`. Mostly for public use outside of `osc_joint`.
 
-### Parameters
+**Parameters**
 
 **`std::string name`**
 : a string representing the motor in the format `"joint#"` for 1-8
 
-### Returns
+**Returns**
 
 An int of 0 or 1 acting as boolean for if `name` isn't or is a valid joint name.
 
 ## `jointGetDeadband()`
 
-### Description
+**Description**
 
 Gets the deadband for a joint. The deadband is the minimum change in a joint's target position required for the motor to actually move.
 
-### Parameters
+**Parameters**
 
 **`std::string name`**
 : a string representing the motor in the format `"joint#"` for 1-8
 
-### Returns
+**Returns**
 
 The float deadband.
 
 ## `jointGetMaxStepping()`
 
-### Description
+**Description**
 
 Gets the max stepping allowed for a joint in a given cycle of `loop()` inside `main.cpp`.
 
-### Parameters
+**Parameters**
 
 **`std::string name`**
 : a string representing the motor in the format `"joint#"` for 1-8
 
-### Returns
+**Returns**
 
 The int max stepping.

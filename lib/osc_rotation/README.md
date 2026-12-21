@@ -2,11 +2,11 @@
 
 ## `restrictRotationDomain()`
 
-### Description
+**Description**
 
 Confines a rotation value to a domain with minimum and maximum angular position i.e. (-Pi, Pi) or (0, 2Pi) but also other intervals.
 
-### Parameters
+**Parameters**
 
 **`float rotation`**
 : a given rotation value, could be currentRotation, targetRotation or other angular position
@@ -20,17 +20,17 @@ Confines a rotation value to a domain with minimum and maximum angular position 
 **`int rotationType`**
 : a 0 or 1 integer (boolean) representing radians and degrees coordinate spaces respectively
 
-### Returns
+**Returns**
 
 Returns float representing new rotation value within defined domain.
 
 ## `getRotation()`
 
-### Description
+**Description**
 
 Calculates angular position using steps. Inverse of `getPosition()` in `osc_position` Header.
 
-### Parameters
+**Parameters**
 
 **`int totalStep`**
 : the number of steps in a given period i.e. for stepper motors this would be 360 or 2Pi. Not necessarily the same as domain used in `restrictRotationDomain()`
@@ -41,6 +41,6 @@ Calculates angular position using steps. Inverse of `getPosition()` in `osc_posi
 **`int rotationType`**
 : a 0 or 1 integer (boolean) representing radians and degrees coordinate spaces respectively
 
-### Returns
+**Returns**
 
 Returns the float angular position in the coordinate space defined by rotationType.

@@ -1,34 +1,34 @@
-# osc_wifi Implementation Documentation
+# osc_wifi Header Documentation
 
 ## `initialiseWebServer()`
 
-### Description
+**Description**
 
 Connects the ESP32 to the configured Wi-Fi network in station mode and starts
 the HTTP server. The client device must join the same network and open the
 printed IP address in a browser using `http://`.
 
-### Parameters
+**Parameters**
 
 **`const char* ssid`**
 : the WiFi network name.
 **`const char* password`**
 : the WiFi network password.
 
-### Returns
+**Returns**
 
 Boolean-like `int` for success/fail.
 
 ## `handleWebServer()`
 
-### Description
+**Description**
 
 Calls WebServer::handleClient() using internal Webserver pointer.
 
-### Parameters
+**Parameters**
 
 None.
 
-### Returns
+**Returns**
 
 Void.
