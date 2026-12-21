@@ -4,7 +4,7 @@
 
 ### latest changelog (1.0.5)
 
-- 1.0.5 - `Added jointDefaultInit()` and cleaned up terminology in codebase.
+- 1.0.5 - Added `jointDefaultInit()` and cleaned up terminology in codebase.
 
 ### notes
 
