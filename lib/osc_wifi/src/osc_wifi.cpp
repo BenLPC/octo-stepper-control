@@ -159,7 +159,7 @@ void __handleRoot() {
             </div>
 
             <div id="footer">
-                <p><a href=https://github.com/BenLPC/octo-stepper-control>octo-stepper-control</a> made by <a href=https://github.com/BenLPC>BenLPC</a>.</p>
+                <p><i><a href=https://github.com/BenLPC/octo-stepper-control>octo-stepper-control</a> made by <a href=https://github.com/BenLPC>BenLPC</a>.<i></p>
             </div>
         </body>
         </html>

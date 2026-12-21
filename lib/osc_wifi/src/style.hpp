@@ -32,10 +32,19 @@ const String style = R"rawliteral(
             background-color: inherit;
             font-size: 18px;
             margin: 10px;
+            text-align: center;
         }
 
         p {
             margin: 10px;
+        }
+
+        i {
+            color: #808080;
+        }
+
+        a {
+            color: inherit;
         }
 
         input {
@@ -139,7 +148,7 @@ const String style = R"rawliteral(
         }
 
         #terminal {
-            background-color: #0B2137;
+            background-color: black;
             grid-column: 2 / 3;
             grid-row: 5 / 6;
             border-color: var(--pastel-yellow);
