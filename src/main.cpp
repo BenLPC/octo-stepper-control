@@ -1,35 +1,31 @@
 #include <Arduino.h>
 #include <osc_lib.hpp>
 #include "private/credentials.hpp"
-#include "defaults.hpp"
-
 
 void setup() {  //Arduino setup.
-  Serial.begin(9600);
-  Serial1.begin(11520);
+  Serial.begin(115200);
 
+  // Initialise web page with wifi station config
   initialiseWebServer(ssid, password);
   
-  jointInit("joint1", 1, joint1_pinStep, joint1_pinDir, DFLT_TOTALSTEP, DFLT_STARTINGROTATION, DFLT_MINROTATION, DFLT_MAXROTATION, DFLT_ROTATIONTYPE, DFLT_DEADBAND, DFLT_MAXSTEPPING);
-  jointInit("joint2", 2, joint2_pinStep, joint2_pinDir, DFLT_TOTALSTEP, DFLT_STARTINGROTATION, DFLT_MINROTATION, DFLT_MAXROTATION, DFLT_ROTATIONTYPE, DFLT_DEADBAND, DFLT_MAXSTEPPING);
-  jointInit("joint3", 3, joint3_pinStep, joint3_pinDir, DFLT_TOTALSTEP, DFLT_STARTINGROTATION, DFLT_MINROTATION, DFLT_MAXROTATION, DFLT_ROTATIONTYPE, DFLT_DEADBAND, DFLT_MAXSTEPPING);
-  jointInit("joint4", 4, joint4_pinStep, joint4_pinDir, DFLT_TOTALSTEP, DFLT_STARTINGROTATION, DFLT_MINROTATION, DFLT_MAXROTATION, DFLT_ROTATIONTYPE, DFLT_DEADBAND, DFLT_MAXSTEPPING);
-  jointInit("joint5", 5, joint5_pinStep, joint5_pinDir, DFLT_TOTALSTEP, DFLT_STARTINGROTATION, DFLT_MINROTATION, DFLT_MAXROTATION, DFLT_ROTATIONTYPE, DFLT_DEADBAND, DFLT_MAXSTEPPING);
-  jointInit("joint6", 6, joint6_pinStep, joint6_pinDir, DFLT_TOTALSTEP, DFLT_STARTINGROTATION, DFLT_MINROTATION, DFLT_MAXROTATION, DFLT_ROTATIONTYPE, DFLT_DEADBAND, DFLT_MAXSTEPPING);
-  jointInit("joint7", 7, joint7_pinStep, joint7_pinDir, DFLT_TOTALSTEP, DFLT_STARTINGROTATION, DFLT_MINROTATION, DFLT_MAXROTATION, DFLT_ROTATIONTYPE, DFLT_DEADBAND, DFLT_MAXSTEPPING);
-  jointInit("joint8", 8, joint8_pinStep, joint8_pinDir, DFLT_TOTALSTEP, DFLT_STARTINGROTATION, DFLT_MINROTATION, DFLT_MAXROTATION, DFLT_ROTATIONTYPE, DFLT_DEADBAND, DFLT_MAXSTEPPING);
+  // Initialise motors with defaults.hpp values
+  jointDefaultInit("joint1");
+  jointDefaultInit("joint2");
+  jointDefaultInit("joint3");
+  jointDefaultInit("joint4");
+  jointDefaultInit("joint5");
+  jointDefaultInit("joint6");
+  jointDefaultInit("joint7");
+  jointDefaultInit("joint8");
 }
 
-int joint7Pos = 0;
-int joint8Pos = 0;
-
 void loop() {  //Arduino loop.
+  // Handle HTTP requests.
   handleWebServer();
   
+  // Use pot remote to create target rotations if present, otherwise does nothing.
   usePotRotations();
-  jointSetTargetRotation("joint7",joint7Pos);
-  jointSetTargetRotation("joint8",joint8Pos);
+
+  // Send PWM signals for motors to approach target rotations.
   turnAllMotors();
-  joint7Pos += 90;
-  joint8Pos += 90;
 }

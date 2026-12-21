@@ -1,4 +1,4 @@
-# osc_joint Library Documentation
+# osc_joint Header Documentation
 
 ## `jointInit()`
 
@@ -24,22 +24,37 @@ he digital step pin for the motor
  the number of steps in one revolution of the motor. Typically 200 but more for microstepping
 
 **`float startingRotation`**
-: the starting angular displacement of the motor. Easiest to bottom out potentiometers before powering and use zero starting rotation
+: the starting angular position of the motor. Easiest to bottom out potentiometers before powering and use zero starting rotation
 
 **`float minRotation`**
-: the minimum angular displacement that is wanted for the given rotation value
+: the minimum angular position that is wanted for the given rotation value
 
 **`float maxrotation`**
-: the maximum angular displacement that is wanted for the given rotation value
+: the maximum angular position that is wanted for the given rotation value
 
 **`int rotationType`**
-: a 0 or 1 integer (boolean) representing degrees and radians coordinate spaces respectively
+: a 0 or 1 integer (boolean) representing radians and degrees coordinate spaces respectively
 
 **`float deadband`**
 : the minimum amount of angular displacement between target and actual position required before a motor is rotated
 
 **`int maxStepping`**
 : the maximum amount of steps each motor is allowed to make per cycle
+
+### Returns
+
+Void.
+
+## `jointDefaultInit()`
+
+### Description
+
+Calls `jointInit()` with default parameters.
+
+### Parameters
+
+**`std::string name`**
+: a string representing the motor in the format `"joint#"` for 1-8
 
 ### Returns
 
@@ -193,7 +208,7 @@ The int joint number.
 
 ### Description
 
-Gets the coordinate space of angular position, where 0 is using degrees and 1 is using radians.
+Gets the coordinate space of angular position, where 0 is using radians and 1 is using degrees.
 
 ### Parameters
 
@@ -202,7 +217,7 @@ Gets the coordinate space of angular position, where 0 is using degrees and 1 is
 
 ### Returns
 
-The int rotation type where 0 is using degrees and 1 is using radians.
+The int rotation type where 0 is using radians and 1 is using degrees.
 
 ## `jointGetTargetRotation()`
 

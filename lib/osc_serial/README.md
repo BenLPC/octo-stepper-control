@@ -1,4 +1,4 @@
-# osc_serial Library Documentation
+# osc_serial Header Documentation
 
 ## `getPotArray()`
 

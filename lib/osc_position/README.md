@@ -1,10 +1,10 @@
-# osc_position Library Documentation
+# osc_position Header Documentation
 
 ## `getPosition()`
 
 ### purpose
 
-Calculates steps using angular displacement. Inverse of `getRotation()` in `osc_rotation` library.
+Calculates steps using angular position. Inverse of `getRotation()` in `osc_rotation` Header.
 
 ### parameters
 
@@ -15,7 +15,7 @@ Calculates steps using angular displacement. Inverse of `getRotation()` in `osc_
 : a given rotation value, could be currentRotation, targetRotation or other angular position
 
 **`int rotationType`**
-: a 0 or 1 integer (boolean) representing degrees and radians coordinate spaces respectively
+: a 0 or 1 integer (boolean) representing radians and degrees coordinate spaces respectively
 
 ### return
 

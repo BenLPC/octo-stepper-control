@@ -9,7 +9,7 @@
 WebServer server(80);
 String received = "";
 
-void printJointCard(String* webpagePtr, std::string name) {
+void __printJointCard(String* webpagePtr, std::string name) {
     *webpagePtr += "<h2>Joint ";
     *webpagePtr += (String)getJointNumber(jointGetDirPin(name));
     *webpagePtr += "</h2>";
@@ -117,14 +117,14 @@ void __handleRoot() {
 
             <form id="jointCardsForm" action="/submit" method="POST">
                 <div class="jointCard">)rawliteral";
-                printJointCard(&webpage, "joint1");
-                printJointCard(&webpage, "joint2");
-                printJointCard(&webpage, "joint3");
-                printJointCard(&webpage, "joint4");
-                printJointCard(&webpage, "joint5");
-                printJointCard(&webpage, "joint6");
-                printJointCard(&webpage, "joint7");
-                printJointCard(&webpage, "joint8");
+                __printJointCard(&webpage, "joint1");
+                __printJointCard(&webpage, "joint2");
+                __printJointCard(&webpage, "joint3");
+                __printJointCard(&webpage, "joint4");
+                __printJointCard(&webpage, "joint5");
+                __printJointCard(&webpage, "joint6");
+                __printJointCard(&webpage, "joint7");
+                __printJointCard(&webpage, "joint8");
                     
                 webpage += R"rawliteral(</div>
             </form>

@@ -4,6 +4,7 @@
 #include <osc_position.hpp>
 #include <unordered_map>
 #include <string>
+#include "defaults.hpp"
 
 struct Joint {                            //struct for joint info, methods restricted to min/max rotations whereas functions outside of struct can be unrestricted i.e. flywheels. This allows non-joint struct motors to share outside functions.
     int NUMBER;                             //value set by init().
@@ -73,6 +74,16 @@ void jointInit(std::string name, int number, int pinStep, int pinDir, int totalS
     } else {
         Serial.print("Unknown joint name.\n"); //change when osc_serial
     }
+}
+void jointDefaultInit(std::string name) {
+    const char* c_name = name.c_str();
+    int number = c_name[strlen(c_name)-1] - '0';
+    int stepPins[] = {joint1_pinStep, joint2_pinStep, joint3_pinStep, joint4_pinStep,
+        joint5_pinStep, joint6_pinStep, joint7_pinStep, joint8_pinStep};
+    int dirPins[] = {joint1_pinDir, joint2_pinDir, joint3_pinDir, joint4_pinDir,
+        joint5_pinDir, joint6_pinDir, joint7_pinDir, joint8_pinDir};
+    jointInit(name, number, stepPins[number - 1], dirPins[number - 1], DFLT_TOTALSTEP, DFLT_STARTINGROTATION,
+        DFLT_MINROTATION, DFLT_MAXROTATION, DFLT_ROTATIONTYPE, DFLT_DEADBAND, DFLT_MAXSTEPPING);
 }
 
 float jointGetRotation(std::string name) {

@@ -18,6 +18,7 @@ float jointGetTargetRotation(std::string name);
 int validateJoint(std::string name);
 float jointGetDeadband(std::string name);
 int jointGetMaxStepping(std::string name);
+void jointDefaultInit(std::string name);
 
 
 #endif

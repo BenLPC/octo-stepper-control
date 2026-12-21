@@ -1,4 +1,4 @@
-# osc_motor Library Documentation
+# osc_motor Header Documentation
 
 ## `turnMotor()`
 

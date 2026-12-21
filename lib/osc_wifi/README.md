@@ -1,6 +1,6 @@
 # osc_wifi Implementation Documentation
 
-## `initialiseServer()`
+## `initialiseWebServer()`
 
 ### Description
 
@@ -10,8 +10,6 @@ printed IP address in a browser using `http://`.
 
 ### Parameters
 
-**`WiFiServer& server`**
-: the Wi-Fi server instance defined in `main.cpp`.
 **`const char* ssid`**
 : the WiFi network name.
 **`const char* password`**
@@ -20,3 +18,17 @@ printed IP address in a browser using `http://`.
 ### Returns
 
 Boolean-like `int` for success/fail.
+
+## `handleWebServer()`
+
+### Description
+
+Calls WebServer::handleClient() using internal Webserver pointer.
+
+### Parameters
+
+None.
+
+### Returns
+
+Void.

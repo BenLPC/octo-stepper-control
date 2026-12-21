@@ -1,4 +1,4 @@
-# osc_lib Documentation
+# osc_lib Header Documentation
 
 `osc_lib` is an aggregator header that includes:
 - `osc_position`

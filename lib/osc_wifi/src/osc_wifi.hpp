@@ -4,6 +4,6 @@
 #define OSC_WIFI_H
 
 int initialiseWebServer(const char* ssid, const char* password);
-int handleWebServer();
+void handleWebServer();
 
 #endif

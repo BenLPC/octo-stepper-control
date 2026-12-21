@@ -28,7 +28,7 @@
 #define joint6_pinDir 14
 #define joint6_pinStep 27
 //motor 7 pins
-#define joint7_pinDir 26 //undefined as of now, controller box only has six controllers atm
+#define joint7_pinDir 26
 #define joint7_pinStep 25
 //motor 8 pins
 #define joint8_pinDir 33
