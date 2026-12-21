@@ -5,11 +5,13 @@
 #include <osc_rotation.hpp>
 #include <ESPmDNS.h>
 #include <string>
+#include "style.hpp"
 
 WebServer server(80);
 String received = "";
 
 void __printJointCard(String* webpagePtr, std::string name) {
+    *webpagePtr += "<div class=\"jointCard\">";
     *webpagePtr += "<h2>Joint ";
     *webpagePtr += (String)getJointNumber(jointGetDirPin(name));
     *webpagePtr += "</h2>";
@@ -37,10 +39,10 @@ void __printJointCard(String* webpagePtr, std::string name) {
     *webpagePtr += R"rawliteral(TargetRotation" name=")rawliteral";
     *webpagePtr += (String)name.c_str();
     *webpagePtr += R"rawliteral(TargetRotation" placeholder="Target Rotation"
-                    onblur="sendMessage(); this.timer = setTimeout(() => sendMessage(), 3000)"
+                    onblur="updateTargetRotations(); this.timer = setTimeout(() => updateTargetRotations(), 3000)"
                     onfocus="clearTimeout(this.timer)"
-                    onkeydown="if(event.key === 'Enter') {clearTimeout(this.timer); sendMessage();
-                    this.timer = setTimeout(() => sendMessage(), 3000)}" value=")rawliteral";
+                    onkeydown="if(event.key === 'Enter') {clearTimeout(this.timer); updateTargetRotations();
+                    this.timer = setTimeout(() => updateTargetRotations(), 3000)}" value=")rawliteral";
     *webpagePtr += (String)jointGetTargetRotation(name);
     *webpagePtr += R"rawliteral("></p>
                     <p>Total steps: )rawliteral";
@@ -51,84 +53,114 @@ void __printJointCard(String* webpagePtr, std::string name) {
     *webpagePtr += R"rawliteral(</p>
                     <p>Max stepping: )rawliteral";
     *webpagePtr += (String)jointGetMaxStepping(name);
-    *webpagePtr += "</p>";
+    *webpagePtr += "</p></div>";
 }
 
 void __handleRoot() {
     String webpage = R"rawliteral(
         <!DOCTYPE html>
         <html>
-        <script>
-            async function sendMessage() {
-                const message1 = document.getElementById("joint1TargetRotation").value;
-                const message2 = document.getElementById("joint2TargetRotation").value;
-                const message3 = document.getElementById("joint3TargetRotation").value;
-                const message4 = document.getElementById("joint4TargetRotation").value;
-                const message5 = document.getElementById("joint5TargetRotation").value;
-                const message6 = document.getElementById("joint6TargetRotation").value;
-                const message7 = document.getElementById("joint7TargetRotation").value;
-                const message8 = document.getElementById("joint8TargetRotation").value;
-
-                const response = await fetch("/submit", {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/x-www-form-urlencoded"
-                    },
-                    body: "joint1TargetRotation=" + encodeURIComponent(message1)
-                    + "&joint2TargetRotation=" + encodeURIComponent(message2)
-                    + "&joint3TargetRotation=" + encodeURIComponent(message3)
-                    + "&joint4TargetRotation=" + encodeURIComponent(message4)
-                    + "&joint5TargetRotation=" + encodeURIComponent(message5)
-                    + "&joint6TargetRotation=" + encodeURIComponent(message6)
-                    + "&joint7TargetRotation=" + encodeURIComponent(message7)
-                    + "&joint8TargetRotation=" + encodeURIComponent(message8)
-                });
-
-                if (!response.ok) {
-                    console.error("Submission failed:", response.status);
-                }
-            }
-
-            async function refreshStatus() {
-                const response = await fetch("/status");
-                if (!response.ok) throw new Error(`Status request failed: ${response.status}`);
-
-                const { joints } = await response.json();
-                for (const joint of joints) {
-                    document.querySelector(
-                        `.rotation[data-joint="${joint.name}"]`
-                    ).textContent = joint.rotation;
-
-                    document.querySelector(
-                        `.position[data-joint="${joint.name}"]`
-                    ).textContent = joint.position;
-                }
-            }
-
-            refreshStatus();
-            setInterval(refreshStatus, 1000);
-        </script>
         <head>
-            <title>Octo Stepper Controller</title>
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>Octo Stepper Controller</title>)rawliteral";
+            webpage += style;
+            webpage += R"rawliteral(
+            <script>
+                async function updateTargetRotations() {
+                    const message1 = document.getElementById("joint1TargetRotation").value;
+                    const message2 = document.getElementById("joint2TargetRotation").value;
+                    const message3 = document.getElementById("joint3TargetRotation").value;
+                    const message4 = document.getElementById("joint4TargetRotation").value;
+                    const message5 = document.getElementById("joint5TargetRotation").value;
+                    const message6 = document.getElementById("joint6TargetRotation").value;
+                    const message7 = document.getElementById("joint7TargetRotation").value;
+                    const message8 = document.getElementById("joint8TargetRotation").value;
+
+                    const response = await fetch("/submit", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/x-www-form-urlencoded"
+                        },
+                        body: "joint1TargetRotation=" + encodeURIComponent(message1)
+                        + "&joint2TargetRotation=" + encodeURIComponent(message2)
+                        + "&joint3TargetRotation=" + encodeURIComponent(message3)
+                        + "&joint4TargetRotation=" + encodeURIComponent(message4)
+                        + "&joint5TargetRotation=" + encodeURIComponent(message5)
+                        + "&joint6TargetRotation=" + encodeURIComponent(message6)
+                        + "&joint7TargetRotation=" + encodeURIComponent(message7)
+                        + "&joint8TargetRotation=" + encodeURIComponent(message8)
+                    });
+
+                    if (!response.ok) {
+                        console.error("Submission failed:", response.status);
+                    }
+                }
+
+                async function refreshStatus() {
+                    const response = await fetch("/status");
+                    if (!response.ok) throw new Error(`Status request failed: ${response.status}`);
+
+                    const { joints } = await response.json();
+                    for (const joint of joints) {
+                        document.querySelector(
+                            `.rotation[data-joint="${joint.name}"]`
+                        ).textContent = joint.rotation;
+
+                        document.querySelector(
+                            `.position[data-joint="${joint.name}"]`
+                        ).textContent = joint.position;
+                    }
+                }
+
+                refreshStatus();
+                setInterval(refreshStatus, 1000);
+            </script>
         </head>
         <body>
-            <h1><a href="http://osc.local">Octo Stepper Controller</a></h1>
-            <p>StepPin, DirPin, RotationType, Rotation, StepPosition, TargetRotation, Total Step, Deadband, MaxStepping</p>
+            <div id="titleBox">
+                <h1><a href="http://osc.local">Octo Stepper Controller</a></h1>
+                <p><i>version 1.0.6</i></p>
+            </div>
+            <div id="sideTitleBox">
+                <p><i>serial options</i></p>
+            </div>
 
-            <form id="jointCardsForm" action="/submit" method="POST">
-                <div class="jointCard">)rawliteral";
-                __printJointCard(&webpage, "joint1");
-                __printJointCard(&webpage, "joint2");
-                __printJointCard(&webpage, "joint3");
-                __printJointCard(&webpage, "joint4");
-                __printJointCard(&webpage, "joint5");
-                __printJointCard(&webpage, "joint6");
-                __printJointCard(&webpage, "joint7");
-                __printJointCard(&webpage, "joint8");
-                    
-                webpage += R"rawliteral(</div>
-            </form>
+            <div id="jointsBox">
+                <p><i>joint settings</i></p>
+                <form id="jointCardsForm" action="/submit" method="POST">
+                    )rawliteral";
+                    __printJointCard(&webpage, "joint1");
+                    __printJointCard(&webpage, "joint2");
+                    __printJointCard(&webpage, "joint3");
+                    __printJointCard(&webpage, "joint4");
+                    __printJointCard(&webpage, "joint5");
+                    __printJointCard(&webpage, "joint6");
+                    __printJointCard(&webpage, "joint7");
+                    __printJointCard(&webpage, "joint8");
+                        
+                    webpage += R"rawliteral(
+                </form>
+            </div>
 
+            <div id="serialMonitor">
+                <p><i>serial monitor</i></p>
+            </div>
+
+            <div id="quickActions">
+                <p><i>quick actions</i></p>
+            </div>
+
+            <div id="terminalMonitor">
+                <p><i>terminal monitor</i></p>
+            </div>
+
+            <div id="terminal">
+
+            </div>
+
+            <div id="footer">
+                <p><a href=https://github.com/BenLPC/octo-stepper-control>octo-stepper-control</a> made by <a href=https://github.com/BenLPC>BenLPC</a>.</p>
+            </div>
         </body>
         </html>
     )rawliteral";
