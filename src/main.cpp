@@ -6,7 +6,7 @@ void setup() {  //Arduino setup.
   Serial.begin(115200);
 
   // Initialise web page with wifi station config
-  initialiseWebServer(ssid, password);
+  initialiseWebServer(ssid, password, OTAhostname, OTApassword);
   
   // Initialise motors with defaults.hpp values
   jointDefaultInit("joint1");
@@ -22,7 +22,7 @@ void setup() {  //Arduino setup.
 void loop() {  //Arduino loop.
   // Handle HTTP requests.
   handleWebServer();
-  
+
   // Use pot remote to create target rotations if present, otherwise does nothing.
   usePotRotations();
 

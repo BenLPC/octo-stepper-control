@@ -37,14 +37,28 @@ const String style = R"rawliteral(
 
         p {
             margin: 10px;
+            color: inherit;
         }
 
         i {
             color: #808080;
         }
 
-        a {
-            color: inherit;
+        #serialText {
+            background-color: inherit;
+            flex: 1;
+            min-height: 0;
+            padding: 0;
+            overflow-y: auto;
+        }
+
+        #serialText > .serialLine {
+            padding-left: 0;
+            margin-left: 0;
+            padding-right: 0;
+            background-color: inherit;
+            overflow-wrap: anywhere;
+            color: var(--pastel-mint);
         }
 
         input {
@@ -57,7 +71,21 @@ const String style = R"rawliteral(
             display: inline-block;
             vertical-align: middle;
             text-align: right;
-            padding: 1px;
+        }
+
+        #otaBin[hidden] {
+            display: none;
+        }
+
+        input[type="number"] {
+            appearance: textfield;
+            -moz-appearance: textfield;
+        }
+
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
         }
 
         #jointsBox > p, #sideTitleBox > p, #serialMonitor > p,
@@ -67,8 +95,8 @@ const String style = R"rawliteral(
             margin: 0 0 10px 0;
         }
 
-        #titleBox, #sideTitleBox, #jointsBox, .jointCard, #serialMonitor,
-        #quickActions, #terminalMonitor, #terminal, #footer {
+        #titleBox, #sideTitleBox, .serialButton, #jointsBox, .jointCard,
+        #serialMonitor, #quickActions, #terminalMonitor, #terminal, #footer {
             border-style: dashed;
             border-width: 3px;
             border-radius: 10px;
@@ -99,6 +127,41 @@ const String style = R"rawliteral(
             grid-column: 2 / 3;
             grid-row: 1 / 2;
             border-color: var(--pastel-lilac);
+            display: flex;
+            flex-direction: column;
+        }
+
+        #sideTitleBox > p > i {
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        #serialButtonParent {
+            display: flex;
+            flex: 1;
+            justify-content: flex-start;
+            align-items: flex-end;
+            padding: 0;
+            margin: 0;
+            overflow-y: hidden;
+        }
+
+        .serialButton {
+            border-style: solid;
+            border-color: var(--pastel-lilac);
+            border-radius: 5px;
+            padding: 5px;
+            margin-left: 5px;
+            margin-right: 5px;
+            margin-bottom: 0;
+            margin-top: 0;
+            min-width: 100px;
+            font-size: clamp(12px, 2dvh, 18px);
+            text-align: center;
+        }
+
+        #flashOtaButton {
+            cursor: pointer;
         }
 
         #jointsBox {
@@ -109,7 +172,7 @@ const String style = R"rawliteral(
             flex-direction: column;
             justify-content: flex-start;
             align-items: stretch;
-            overflow-y: auto
+            overflow-y: auto;
         }
 
         #jointCardsForm {
@@ -127,11 +190,26 @@ const String style = R"rawliteral(
             border-color: var(--pastel-blue);
         }
 
+        .jointCard > p {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .jointValue {
+            font-size: inherit;
+            text-align: right;
+        }
+
         #serialMonitor {
             background-color: black;
             grid-column: 2 / 3;
             grid-row: 2 / 3;
             border-color: var(--pastel-mint);
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            overflow: hidden;
         }
 
         #quickActions {

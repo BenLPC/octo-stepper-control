@@ -1,59 +1,138 @@
 #include <Arduino.h>
+#include "osc_wifi.hpp"
 #include <WiFi.h>
 #include <WebServer.h>
 #include <osc_joint.hpp>
 #include <osc_rotation.hpp>
 #include <ESPmDNS.h>
+#include <Update.h>
 #include <string>
+#include <cerrno>
+#include <cmath>
+#include <cstdlib>
+#include <ArduinoOTA.h>
 #include "style.hpp"
+#include "script.hpp"
 
 WebServer server(80);
-String received = "";
+bool firmwareUploadFailed = false;
+bool firmwareUploadSucceeded = false;
+String firmwareUploadError;
+String firmwareOtaPassword;
+size_t firmwareUploadLastLoggedBytes = 0;
+
+bool __parseTargetRotation(const String& input, float& value) {
+    String trimmed = input;
+    trimmed.trim();
+    const char* start = trimmed.c_str();
+    char* end = nullptr;
+
+    errno = 0;
+    float parsed = strtof(start, &end);
+    if (start == end || *end != '\0' || errno == ERANGE || !std::isfinite(parsed)) {
+        return false;
+    }
+
+    value = parsed;
+    return true;
+}
 
 void __printJointCard(String* webpagePtr, std::string name) {
     *webpagePtr += "<div class=\"jointCard\">";
     *webpagePtr += "<h2>Joint ";
     *webpagePtr += (String)getJointNumber(jointGetDirPin(name));
     *webpagePtr += "</h2>";
-    *webpagePtr += "<p>Step pin: ";
+    *webpagePtr += "<p><span>Step pin:</span><span class=\"jointValue\">";
     *webpagePtr += (String)jointGetStepPin(name);
-    *webpagePtr += R"rawliteral(</p>
-                    <p>Dir pin: )rawliteral";
+    *webpagePtr += R"rawliteral(</span></p>
+                    <p><span>Dir pin:</span><span class="jointValue">)rawliteral";
     *webpagePtr += (String)jointGetDirPin(name);
-    *webpagePtr += R"rawliteral(</p>
-                    <p>Rotation type: )rawliteral";
+    *webpagePtr += R"rawliteral(</span></p>
+                    <p><span>Rotation type:</span><span class="jointValue">)rawliteral";
     if (jointGetRotationType(name)) {*webpagePtr += "Degrees";} else {*webpagePtr += "Radians";}
-    *webpagePtr += R"rawliteral(</p>
-                    <p>Rotation: <span class="rotation" data-joint=)rawliteral";
+    *webpagePtr += R"rawliteral(</span></p>
+                    <p><span>Rotation:</span><span class="jointValue rotation" data-joint=)rawliteral";
     *webpagePtr += name.c_str();
     *webpagePtr += R"rawliteral(>)rawliteral";
     *webpagePtr += (String)jointGetRotation(name);
     *webpagePtr += R"rawliteral(</span></p>
-                    <p>Step position: <span class="position" data-joint=)rawliteral";
+                    <p><span>Step position:</span><span class="jointValue position" data-joint=)rawliteral";
     *webpagePtr += name.c_str();
     *webpagePtr += R"rawliteral(>)rawliteral";
     *webpagePtr += (String)jointGetPosition(name);
     *webpagePtr += R"rawliteral(</span></p>
-                    <p>Target rotation: <input type="text" id=")rawliteral";
+                    <p><span>Target rotation:</span><input class="jointValue" id=")rawliteral";
     *webpagePtr += (String)name.c_str();
     *webpagePtr += R"rawliteral(TargetRotation" name=")rawliteral";
     *webpagePtr += (String)name.c_str();
-    *webpagePtr += R"rawliteral(TargetRotation" placeholder="Target Rotation"
+    *webpagePtr += R"rawliteral(TargetRotation" type="number" step="any" required placeholder="Target Rotation"
                     onblur="updateTargetRotations(); this.timer = setTimeout(() => updateTargetRotations(), 3000)"
                     onfocus="clearTimeout(this.timer)"
                     onkeydown="if(event.key === 'Enter') {clearTimeout(this.timer); updateTargetRotations();
                     this.timer = setTimeout(() => updateTargetRotations(), 3000)}" value=")rawliteral";
     *webpagePtr += (String)jointGetTargetRotation(name);
     *webpagePtr += R"rawliteral("></p>
-                    <p>Total steps: )rawliteral";
+                    <p><span>Total steps:</span><span class="jointValue">)rawliteral";
     *webpagePtr += (String)jointGetTotalStep(name);
-    *webpagePtr += R"rawliteral(</p>
-                    <p>Deadband: )rawliteral";
+    *webpagePtr += R"rawliteral(</span></p>
+                    <p><span>Deadband:</span><span class="jointValue">)rawliteral";
     *webpagePtr += (String)jointGetDeadband(name);
-    *webpagePtr += R"rawliteral(</p>
-                    <p>Max stepping: )rawliteral";
+    *webpagePtr += R"rawliteral(</span></p>
+                    <p><span>Max stepping:</span><span class="jointValue">)rawliteral";
     *webpagePtr += (String)jointGetMaxStepping(name);
-    *webpagePtr += "</p></div>";
+    *webpagePtr += "</span></p></div>";
+}
+
+const int serialBufferSize = 100;
+String serialBuffer[serialBufferSize];
+int serialBufferFilled = 0;
+
+void oscWebSerial(String message) {
+    if (serialBufferFilled == serialBufferSize) {
+        for (int i = 0; i < (serialBufferSize - 1); i++) {
+            serialBuffer[i] = serialBuffer[i+1];
+        }
+        serialBuffer[serialBufferSize - 1] = message;
+    } else{
+        serialBuffer[serialBufferFilled] = message;
+        serialBufferFilled += 1;
+    }
+}
+
+void combinedSerial(String message, bool printLine) {
+    oscWebSerial(message);
+    if (printLine) {
+        Serial.println(message);
+    } else {
+        Serial.print(message);
+    }
+}
+
+String __escapeHtml(const String& value) {
+    String escaped;
+    escaped.reserve(value.length());
+
+    for (size_t i = 0; i < value.length(); ++i) {
+        switch (value[i]) {
+            case '&': escaped += "&amp;"; break;
+            case '<': escaped += "&lt;"; break;
+            case '>': escaped += "&gt;"; break;
+            case '"': escaped += "&quot;"; break;
+            case '\'': escaped += "&#39;"; break;
+            default: escaped += value[i];
+        }
+    }
+    return escaped;
+}
+
+void __printSerialMonitor(String* webpagePtr) {
+    *webpagePtr += "<div id=\"serialText\">";
+    for (int i = 0; i < serialBufferFilled; i++) {
+        *webpagePtr += "<p class=\"serialLine\">";
+        *webpagePtr += __escapeHtml(serialBuffer[i]);
+        *webpagePtr += "</p>";
+    }
+    *webpagePtr += "</div>";
 }
 
 void __handleRoot() {
@@ -64,57 +143,8 @@ void __handleRoot() {
             <meta name="viewport" content="width=device-width, initial-scale=1.0">
             <title>Octo Stepper Controller</title>)rawliteral";
             webpage += style;
+            webpage += script;
             webpage += R"rawliteral(
-            <script>
-                async function updateTargetRotations() {
-                    const message1 = document.getElementById("joint1TargetRotation").value;
-                    const message2 = document.getElementById("joint2TargetRotation").value;
-                    const message3 = document.getElementById("joint3TargetRotation").value;
-                    const message4 = document.getElementById("joint4TargetRotation").value;
-                    const message5 = document.getElementById("joint5TargetRotation").value;
-                    const message6 = document.getElementById("joint6TargetRotation").value;
-                    const message7 = document.getElementById("joint7TargetRotation").value;
-                    const message8 = document.getElementById("joint8TargetRotation").value;
-
-                    const response = await fetch("/submit", {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/x-www-form-urlencoded"
-                        },
-                        body: "joint1TargetRotation=" + encodeURIComponent(message1)
-                        + "&joint2TargetRotation=" + encodeURIComponent(message2)
-                        + "&joint3TargetRotation=" + encodeURIComponent(message3)
-                        + "&joint4TargetRotation=" + encodeURIComponent(message4)
-                        + "&joint5TargetRotation=" + encodeURIComponent(message5)
-                        + "&joint6TargetRotation=" + encodeURIComponent(message6)
-                        + "&joint7TargetRotation=" + encodeURIComponent(message7)
-                        + "&joint8TargetRotation=" + encodeURIComponent(message8)
-                    });
-
-                    if (!response.ok) {
-                        console.error("Submission failed:", response.status);
-                    }
-                }
-
-                async function refreshStatus() {
-                    const response = await fetch("/status");
-                    if (!response.ok) throw new Error(`Status request failed: ${response.status}`);
-
-                    const { joints } = await response.json();
-                    for (const joint of joints) {
-                        document.querySelector(
-                            `.rotation[data-joint="${joint.name}"]`
-                        ).textContent = joint.rotation;
-
-                        document.querySelector(
-                            `.position[data-joint="${joint.name}"]`
-                        ).textContent = joint.position;
-                    }
-                }
-
-                refreshStatus();
-                setInterval(refreshStatus, 1000);
-            </script>
         </head>
         <body>
             <div id="titleBox">
@@ -123,6 +153,13 @@ void __handleRoot() {
             </div>
             <div id="sideTitleBox">
                 <p><i>serial options</i></p>
+                <div id="serialButtonParent">
+                    <p><button type="button" class="serialButton" onclick="pingSerial()">Ping</button></p>
+                    <p><button type="button" class="serialButton" onclick="chooseOtaBin()">Choose OTA bin</button></p>
+                    <p><button type="button" class="serialButton" id="flashOtaButton" onclick="flashOta()" disabled>Flash OTA</button></p>
+                    <input type="file" id="otaBin" accept=".bin,application/octet-stream" hidden onchange="otaBinSelected()">
+                    <p><button class="serialButton">Upload gcode</button></p>
+                </div>
             </div>
 
             <div id="jointsBox">
@@ -143,7 +180,9 @@ void __handleRoot() {
             </div>
 
             <div id="serialMonitor">
-                <p><i>serial monitor</i></p>
+                <p><i>serial monitor</i></p>)rawliteral";
+                __printSerialMonitor(&webpage);
+                webpage += R"rawliteral(
             </div>
 
             <div id="quickActions">
@@ -191,114 +230,208 @@ void __handleStatus() {
     server.send(200, "application/json", json);
 }
 
-void __handleSubmit() {
-    if (server.hasArg("joint1TargetRotation")) {
-        received = server.arg("joint1TargetRotation");
+String __escapeJson(const String& value) {
+    String escaped;
+    escaped.reserve(value.length());
 
-        Serial.print("Received: joint1TargetRotation = ");
-        Serial.println(received);
-        jointSetTargetRotation("joint1", received.toFloat());
+    for (size_t i = 0; i < value.length(); ++i) {
+        switch (value[i]) {
+            case '"': escaped += "\\\""; break;
+            case '\\': escaped += "\\\\"; break;
+            case '\b': escaped += "\\b"; break;
+            case '\f': escaped += "\\f"; break;
+            case '\n': escaped += "\\n"; break;
+            case '\r': escaped += "\\r"; break;
+            case '\t': escaped += "\\t"; break;
+            default:
+                if ((unsigned char)value[i] < 0x20) {
+                    char hex[7];
+                    snprintf(hex, sizeof(hex), "\\u%04x", (unsigned char)value[i]);
+                    escaped += hex;
+                } else {
+                    escaped += value[i];
+                }
+        }
+    }
+    return escaped;
+}
 
-        server.sendHeader("Location", "/");
-        server.send(303);
-    } else if (server.hasArg("joint2TargetRotation")) {
-        received = server.arg("joint2TargetRotation");
+void __handleSerial() {
+    String json = "{\"lines\":[";
+    for (int i = 0; i < serialBufferFilled; ++i) {
+        if (i > 0) json += ",";
+        json += "\"";
+        json += __escapeJson(serialBuffer[i]);
+        json += "\"";
+    }
+    json += "]}";
 
-        Serial.print("Received: joint2TargetRotation = ");
-        Serial.println(received);
-        jointSetTargetRotation("joint2", received.toFloat());
+    server.send(200, "application/json", json);
+}
 
-        server.sendHeader("Location", "/");
-        server.send(303);
-    
-    } else if (server.hasArg("joint3TargetRotation")) {
-        received = server.arg("joint3TargetRotation");
+void __handlePing() {
+    oscWebSerial("Pong!");
+    server.send(200, "text/plain", "Pong!");
+}
 
-        Serial.print("Received: joint3TargetRotation = ");
-        Serial.println(received);
-        jointSetTargetRotation("joint3", received.toFloat());
+void __handleSerialMessage() {
+    if (!server.hasArg("message")) {
+        server.send(400, "text/plain", "Missing serial message.");
+        return;
+    }
 
-        server.sendHeader("Location", "/");
-        server.send(303);
-    
-    } else if (server.hasArg("joint4TargetRotation")) {
-        received = server.arg("joint4TargetRotation");
+    String message = server.arg("message");
+    if (message.isEmpty() || message.length() > 256) {
+        server.send(400, "text/plain", "Serial message must be 1 to 256 characters.");
+        return;
+    }
 
-        Serial.print("Received: joint4TargetRotation = ");
-        Serial.println(received);
-        jointSetTargetRotation("joint4", received.toFloat());
+    oscWebSerial(message);
+    server.send(200, "text/plain", "Logged.");
+}
 
-        server.sendHeader("Location", "/");
-        server.send(303);
-    
-    } else if (server.hasArg("joint5TargetRotation")) {
-        received = server.arg("joint5TargetRotation");
+void __handleFirmwareUpload() {
+    HTTPUpload& upload = server.upload();
 
-        Serial.print("Received: joint5TargetRotation = ");
-        Serial.println(received);
-        jointSetTargetRotation("joint5", received.toFloat());
+    if (upload.status == UPLOAD_FILE_START) {
+        firmwareUploadFailed = false;
+        firmwareUploadSucceeded = false;
+        firmwareUploadError = "";
+        firmwareUploadLastLoggedBytes = 0;
 
-        server.sendHeader("Location", "/");
-        server.send(303);
-    
-    } else if (server.hasArg("joint6TargetRotation")) {
-        received = server.arg("joint6TargetRotation");
+        if (!server.authenticate("ota", firmwareOtaPassword.c_str())) {
+            firmwareUploadFailed = true;
+            firmwareUploadError = "OTA authentication required.";
+            return;
+        }
 
-        Serial.print("Received: joint6TargetRotation = ");
-        Serial.println(received);
-        jointSetTargetRotation("joint6", received.toFloat());
+        String filename = upload.filename;
+        filename.toLowerCase();
+        if (!filename.endsWith(".bin")) {
+            firmwareUploadFailed = true;
+            firmwareUploadError = "Choose a firmware .bin file.";
+            return;
+        }
 
-        server.sendHeader("Location", "/");
-        server.send(303);
-    
-    } else if (server.hasArg("joint7TargetRotation")) {
-        received = server.arg("joint7TargetRotation");
+        oscWebSerial("OTA upload started: " + upload.filename);
 
-        Serial.print("Received: joint7TargetRotation = ");
-        Serial.println(received);
-        jointSetTargetRotation("joint7", received.toFloat());
+        if (!Update.begin(UPDATE_SIZE_UNKNOWN)) {
+            firmwareUploadFailed = true;
+            firmwareUploadError = "Could not start firmware update.";
+        }
+    } else if (upload.status == UPLOAD_FILE_WRITE && !firmwareUploadFailed) {
+        const size_t uploadedBytes = upload.totalSize + upload.currentSize;
+        if (uploadedBytes - firmwareUploadLastLoggedBytes >= 64 * 1024) {
+            firmwareUploadLastLoggedBytes = uploadedBytes;
+            oscWebSerial("OTA upload received " + String(uploadedBytes) + " bytes");
+        }
 
-        server.sendHeader("Location", "/");
-        server.send(303);
-    
-    } else if (server.hasArg("joint8TargetRotation")) {
-        received = server.arg("joint8TargetRotation");
-
-        Serial.print("Received: joint8TargetRotation = ");
-        Serial.println(received);
-        jointSetTargetRotation("joint8", received.toFloat());
-
-        server.sendHeader("Location", "/");
-        server.send(303);
-    
-    } else {
-        server.send(400, "text/plain", "No message!");
+        if (Update.write(upload.buf, upload.currentSize) != upload.currentSize) {
+            firmwareUploadFailed = true;
+            firmwareUploadError = "Could not write firmware image.";
+            Update.abort();
+        }
+    } else if (upload.status == UPLOAD_FILE_END && !firmwareUploadFailed) {
+        if (Update.end(true)) {
+            firmwareUploadSucceeded = true;
+            oscWebSerial("Firmware upload complete: " + String(upload.totalSize) + " bytes. Restarting...");
+        } else {
+            firmwareUploadFailed = true;
+            firmwareUploadError = "Firmware image is invalid or does not fit.";
+            Update.abort();
+        }
     }
 }
 
-int initialiseWebServer(const char* ssid, const char* password) {
+void __handleSubmit() {
+    const char* names[] = {
+        "joint1", "joint2", "joint3", "joint4",
+        "joint5", "joint6", "joint7", "joint8"
+    };
+    float targetRotations[8] = {};
+    bool hasTargetRotation[8] = {};
+    bool receivedArg = false;
+
+    for (int i = 0; i < 8; ++i) {
+        const char* name = names[i];
+        String argName = String(name) + "TargetRotation";
+        if (server.hasArg(argName)) {
+            receivedArg = true;
+            hasTargetRotation[i] = true;
+            if (!__parseTargetRotation(server.arg(argName), targetRotations[i])) {
+                server.send(400, "text/plain", "Invalid numeric value for " + argName);
+                return;
+            }
+        }
+    }
+
+    if (!receivedArg) {
+        server.send(400, "text/plain", "No message!");
+        return;
+    }
+
+    for (int i = 0; i < 8; ++i) {
+        if (hasTargetRotation[i] && targetRotations[i] != jointGetTargetRotation(names[i])) {
+            jointSetTargetRotation(names[i], targetRotations[i]);
+            String argName = String(names[i]) + "TargetRotation";
+            combinedSerial("Received: " + argName + " = " + jointGetTargetRotation(names[i]), 1);
+        }
+    }
+
+    server.sendHeader("Location", "/");
+    server.send(303);
+}
+
+int initialiseWebServer(const char* ssid, const char* password, const char* OTAhostname, const char* OTApassword) {
     try {
+        firmwareOtaPassword = OTApassword ? OTApassword : "";
         WiFi.mode(WIFI_STA);
         WiFi.setAutoReconnect(true);
         WiFi.begin(ssid, password);
         while (WiFi.status() != WL_CONNECTED) {
             delay(500);
-            Serial.print(".");
+            combinedSerial(".");
         }
 
+        ArduinoOTA.setHostname(OTAhostname);
+        ArduinoOTA.setPassword(OTApassword);
+        ArduinoOTA.begin();
+
         IPAddress IP = WiFi.localIP();
-        Serial.print("IP address: http://");
-        Serial.println(IP);
+        combinedSerial("IP address: http://" + IP.toString(), 1);
 
         if(!MDNS.begin("osc")) {
-            Serial.println("Error in MDNS responder! Use IP only.");
+            combinedSerial("Error in MDNS responder! Use IP only.");
         } else {
             MDNS.addService("_http", "_tcp", 80);
-            Serial.println("MDNS address: http://osc.local");
+            combinedSerial("MDNS address: http://osc.local");
         }
 
         server.on("/", HTTP_GET, __handleRoot);
         server.on("/status", HTTP_GET, __handleStatus);
+        server.on("/serial", HTTP_GET, __handleSerial);
+        server.on("/ping", HTTP_POST, __handlePing);
+        server.on("/serial-message", HTTP_POST, __handleSerialMessage);
+        server.on("/update", HTTP_POST, []() {
+            if (!server.authenticate("ota", firmwareOtaPassword.c_str())) {
+                oscWebSerial("OTA upload rejected: authentication failed.");
+                server.requestAuthentication();
+                return;
+            }
+
+            if (!firmwareUploadSucceeded) {
+                const String error = firmwareUploadFailed
+                    ? firmwareUploadError
+                    : "Firmware upload did not complete.";
+                oscWebSerial(error);
+                server.send(400, "text/plain", error);
+                return;
+            }
+
+            server.send(200, "text/plain", "Firmware uploaded. Device restarting...");
+            delay(500);
+            ESP.restart();
+        }, __handleFirmwareUpload);
         server.on("/submit", HTTP_POST, __handleSubmit);
 
         server.begin();
@@ -311,4 +444,5 @@ int initialiseWebServer(const char* ssid, const char* password) {
 
 void handleWebServer() {
     server.handleClient();
+    ArduinoOTA.handle();
 }
