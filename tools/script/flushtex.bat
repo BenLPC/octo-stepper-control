@@ -1,0 +1,6 @@
+cd "doc/latex/src"
+rmdir /s /q "./archive"
+mkdir "archive"
+cd "../../"
+rmdir /s /q "./pdf"
+mkdir "pdf"

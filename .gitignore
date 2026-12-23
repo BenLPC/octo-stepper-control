@@ -5,3 +5,6 @@
 .vscode/ipch
 TODO.md
 src/private
+doc/copilot_chat_history
+tools/vscode-chat-export
+doc/latex/build/*
