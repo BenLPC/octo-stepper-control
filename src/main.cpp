@@ -3,7 +3,7 @@
 #include "private/credentials.hpp"
 
 void setup() {  //Arduino setup.
-  Serial.begin(115200);
+  Serial.begin(115200); //9600 is necessary when using osc-remote
 
   // Initialise web page with wifi station config
   initialiseWebServer(ssid, password, OTAhostname, OTApassword);

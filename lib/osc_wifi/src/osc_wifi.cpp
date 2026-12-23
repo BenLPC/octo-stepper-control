@@ -149,7 +149,7 @@ void __handleRoot() {
         <body>
             <div id="titleBox">
                 <h1><a href="http://osc.local">Octo Stepper Controller</a></h1>
-                <p><i>version 1.0.6</i></p>
+                <p><i>version a1.0.6</i></p>
             </div>
             <div id="sideTitleBox">
                 <p><i>serial options</i></p>
